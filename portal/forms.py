@@ -17,6 +17,13 @@ class FormularioInicioSesion(forms.Form):
         return self.cleaned_data['email'].lower()
 
 
+class FormularioSolicitudEliminacion(forms.Form):
+    correo = forms.EmailField(max_length=254)
+
+    def clean_correo(self):
+        return self.cleaned_data['correo'].lower()
+
+
 class FormularioPortal(forms.ModelForm):
     """Formulario del portal WiFi (registro de turista)."""
 

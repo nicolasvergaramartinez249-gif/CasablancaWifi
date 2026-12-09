@@ -1,3 +1,5 @@
+import json
+
 from django.test import TestCase
 from django.urls import reverse
 from django.contrib.auth import get_user_model
@@ -48,6 +50,73 @@ class SolicitudEliminacionTests(TestCase):
         solicitud = SolicitudEliminacion.objects.get()
         self.assertEqual(solicitud.correo, 'persona@ejemplo.com')
         self.assertFalse(solicitud.procesada)
+
+    def test_api_guarda_solicitud_de_eliminacion(self):
+        response = self.client.post(
+            reverse('solicitar_eliminacion_turista'),
+            data=json.dumps({'correo': ' PERSONA@Ejemplo.com '}),
+            content_type='application/json',
+            REMOTE_ADDR='192.0.2.10',
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()['ok'], True)
+        solicitud = SolicitudEliminacion.objects.get()
+        self.assertEqual(solicitud.correo, 'persona@ejemplo.com')
+        self.assertEqual(solicitud.direccion_ip, '192.0.2.10')
+        self.assertFalse(solicitud.procesada)
+
+    def test_api_no_guarda_solicitud_con_json_o_correo_invalido(self):
+        url = reverse('solicitar_eliminacion_turista')
+        casos = [
+            ('{', 'application/json'),
+            ('[]', 'application/json'),
+            (json.dumps({'correo': 'correo-invalido'}), 'application/json'),
+            (json.dumps({}), 'application/json'),
+        ]
+
+        for data, content_type in casos:
+            with self.subTest(data=data):
+                response = self.client.post(url, data=data, content_type=content_type)
+                self.assertEqual(response.status_code, 400)
+                self.assertFalse(response.json()['ok'])
+
+        self.assertFalse(SolicitudEliminacion.objects.exists())
+
+    def test_admin_descarga_solicitudes_de_eliminacion_como_js(self):
+        SolicitudEliminacion.objects.create(
+            correo='persona@ejemplo.com',
+            direccion_ip='192.0.2.10',
+        )
+        usuario = get_user_model().objects.create_superuser(
+            username='admin',
+            email='admin@ejemplo.com',
+            password='clave-segura',
+        )
+        self.client.force_login(usuario)
+
+        panel = self.client.get(reverse('panel_administrador'))
+        self.assertContains(panel, reverse('descargar_solicitudes_eliminacion'))
+
+        response = self.client.get(reverse('descargar_solicitudes_eliminacion'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'application/javascript; charset=utf-8')
+        self.assertIn('filename="solicitudes_eliminacion.js"', response['Content-Disposition'])
+        contenido = response.content.decode('utf-8')
+        self.assertTrue(contenido.startswith('window.solicitudesEliminacion = '))
+        datos = json.loads(contenido.split(' = ', 1)[1].rstrip(';\n'))
+        self.assertEqual(datos[0]['correo'], 'persona@ejemplo.com')
+        self.assertEqual(datos[0]['direccion_ip'], '192.0.2.10')
+        self.assertFalse(datos[0]['procesada'])
+
+    def test_descarga_solicitudes_de_eliminacion_requiere_administrador(self):
+        response = self.client.get(reverse('descargar_solicitudes_eliminacion'))
+
+        self.assertRedirects(
+            response,
+            reverse('panel_administrador') + '?next=' + reverse('descargar_solicitudes_eliminacion'),
+        )
 
     def test_muestra_opciones_de_motivo_de_visita(self):
         response = self.client.get(reverse('vista_portal'))

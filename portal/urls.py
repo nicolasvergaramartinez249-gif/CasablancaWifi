@@ -9,12 +9,22 @@ urlpatterns = [
     path('eliminar-datos/', views.eliminar_datos_turista, name='eliminar_datos_turista'),
 
     path('api/registrar/', views.registrar_turista, name='registrar_turista'),
+    path(
+        'api/turistas/eliminacion/',
+        views.solicitar_eliminacion_turista,
+        name='solicitar_eliminacion_turista',
+    ),
     path('api/turistas/administrador/', views.panel_administrador, name='panel_administrador'),
     path('api/turistas/administrador/json/', views.ver_json_turistas, name='ver_json_turistas'),
     path(
         'api/turistas/administrador/descargar/',
         views.descargar_json_turistas,
         name='descargar_json_turistas',
+    ),
+    path(
+        'api/turistas/administrador/eliminaciones/descargar/',
+        views.descargar_solicitudes_eliminacion,
+        name='descargar_solicitudes_eliminacion',
     ),
     path(
         'api/turistas/administrador/graficos/',

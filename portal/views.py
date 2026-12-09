@@ -8,7 +8,11 @@ from django.conf import settings
 import json
 from collections import Counter
 
-from .forms import FormularioInicioSesion, FormularioPortal
+from .forms import (
+    FormularioInicioSesion,
+    FormularioPortal,
+    FormularioSolicitudEliminacion,
+)
 from .models import SolicitudEliminacion, Turista
 
 
@@ -167,6 +171,47 @@ def registrar_turista(request):
     )
 
 
+@csrf_exempt
+@require_http_methods(['POST'])
+def solicitar_eliminacion_turista(request):
+    """POST /api/turistas/eliminacion/ — registra una solicitud por JSON."""
+    try:
+        datos = json.loads(request.body)
+    except (json.JSONDecodeError, TypeError):
+        return JsonResponse({'ok': False, 'error': 'JSON inválido'}, status=400)
+
+    if not isinstance(datos, dict):
+        return JsonResponse(
+            {'ok': False, 'error': 'El cuerpo debe ser un objeto JSON'},
+            status=400,
+        )
+
+    formulario = FormularioSolicitudEliminacion(datos)
+    if not formulario.is_valid():
+        return JsonResponse(
+            {
+                'ok': False,
+                'error': 'Datos inválidos',
+                'errores': formulario.errors,
+            },
+            status=400,
+        )
+
+    solicitud = SolicitudEliminacion.objects.create(
+        correo=formulario.cleaned_data['correo'],
+        direccion_ip=obtener_ip_cliente(request),
+    )
+    return JsonResponse(
+        {
+            'ok': True,
+            'mensaje': 'Solicitud de eliminación registrada',
+            'id': solicitud.id,
+            'correo': solicitud.correo,
+        },
+        status=201,
+    )
+
+
 # ---------------------------------------------------------------------------
 # Panel administrador
 # ---------------------------------------------------------------------------
@@ -227,6 +272,34 @@ def descargar_json_turistas(request):
     )
     respuesta = HttpResponse(contenido, content_type='application/json; charset=utf-8')
     respuesta['Content-Disposition'] = 'attachment; filename="turistas_casablanca.json"'
+    return respuesta
+
+
+@user_passes_test(es_administrador, login_url='/api/turistas/administrador/')
+@require_http_methods(['GET'])
+def descargar_solicitudes_eliminacion(request):
+    """GET — descarga solicitudes de eliminación como archivo JavaScript."""
+    solicitudes = [
+        {
+            'id': solicitud.id,
+            'correo': solicitud.correo,
+            'fecha_solicitud': solicitud.fecha_solicitud.isoformat(),
+            'direccion_ip': solicitud.direccion_ip,
+            'procesada': solicitud.procesada,
+        }
+        for solicitud in SolicitudEliminacion.objects.all()
+    ]
+    contenido = 'window.solicitudesEliminacion = '
+    contenido += json.dumps(solicitudes, ensure_ascii=False, indent=2)
+    contenido += ';\n'
+
+    respuesta = HttpResponse(
+        contenido,
+        content_type='application/javascript; charset=utf-8',
+    )
+    respuesta['Content-Disposition'] = (
+        'attachment; filename="solicitudes_eliminacion.js"'
+    )
     return respuesta
 
 
