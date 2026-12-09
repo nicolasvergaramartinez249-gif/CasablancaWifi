@@ -7,11 +7,14 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = 'django-insecure-!f775$_9@t5yqbymouao$qme3b5c%u$(pad@az#tnp4aq5kc8+'
+SECRET_KEY = os.environ.get(
+    'SECRET_KEY',
+    'django-insecure-!f775$_9@t5yqbymouao$qme3b5c%u$(pad@az#tnp4aq5kc8+'
+)
 
-DEBUG = True
+DEBUG = os.environ.get('DEBUG', 'True').lower() == 'true'
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '*').split(',')
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -25,6 +28,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -53,6 +57,19 @@ TEMPLATES = [
 WSGI_APPLICATION = 'wifi_portal.wsgi.application'
 
 # ---------------------------------------------------------------------------
+# Base de datos (Local MySQL/XAMPP por defecto, TiDB Cloud con TLS en la nube)
+
+MYSQL_HOST = os.environ.get('MYSQL_HOST', '127.0.0.1')
+
+DB_OPTIONS = {
+    'charset': 'utf8mb4',
+    'init_command': "SET sql_mode='STRICT_TRANS_TABLES'",
+}
+
+if MYSQL_HOST not in ('127.0.0.1', 'localhost'):
+    DB_OPTIONS['ssl'] = {
+        'ca': os.environ.get('MYSQL_SSL_CA', '/etc/ssl/certs/ca-certificates.crt')
+    }
 
 DATABASES = {
     'default': {
@@ -60,12 +77,9 @@ DATABASES = {
         'NAME': os.environ.get('MYSQL_DB', 'casablanca_wifi'),
         'USER': os.environ.get('MYSQL_USER', 'root'),
         'PASSWORD': os.environ.get('MYSQL_PASSWORD', ''),
-        'HOST': os.environ.get('MYSQL_HOST', '127.0.0.1'),
+        'HOST': MYSQL_HOST,
         'PORT': os.environ.get('MYSQL_PORT', '3306'),
-        'OPTIONS': {
-            'charset': 'utf8mb4',
-            'init_command': "SET sql_mode='STRICT_TRANS_TABLES'",
-        },
+        'OPTIONS': DB_OPTIONS,
     }
 }
 
@@ -81,11 +95,19 @@ TIME_ZONE = 'America/Santiago'
 USE_I18N = True
 USE_TZ = True
 
-STATIC_URL = 'static/'
-STATICFILES_DIRS = [BASE_DIR / 'portal' / 'static']
+STATIC_URL = '/static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
+    },
+}
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-#red wifi modificable
-NOMBRE_RED_WIFI = 'Casablanca_Invitados'
-CONTRASENA_WIFI = 'CasablancaInvitados2026@@'
+# red wifi modificable
+NOMBRE_RED_WIFI = os.environ.get('NOMBRE_RED_WIFI', 'Casablanca_Invitados')
+CONTRASENA_WIFI = os.environ.get('CONTRASENA_WIFI', 'CasablancaInvitados2026@@')
