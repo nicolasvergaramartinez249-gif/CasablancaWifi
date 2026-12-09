@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gráficos</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%);
+      color: #fff;
+    }
+    .card {
+      border: none;
+      border-radius: 1rem;
+      box-shadow: 0 1rem 2rem rgba(0,0,0,.3);
+    }
+    .chart-box {
+      position: relative;
+      height: 280px;
+    }
+    .chart-box-regiones {
+      height: 480px;
+    }
+  </style>
+</head>
+<body class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+      <div>
+        <h1 class="h3 mb-1">Gráficos de turistas</h1>
+        <p class="text-white-50 mb-0">
+          Total registros: <strong class="text-white">{{ total }}</strong>
+          · Sesión: <strong class="text-info">{{ usuario }}</strong>
+        </p>
+      </div>
+      <a href="{% url 'panel_administrador' %}" class="btn btn-outline-light btn-sm">← Volver al panel</a>
+    </div>
+
+    {% if total == 0 %}
+    <div class="alert alert-warning">No hay registros todavía para graficar.</div>
+    {% else %}
+
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="card bg-dark text-white h-100">
+          <div class="card-body">
+            <h2 class="h5 mb-3">Género (%)</h2>
+            <div class="chart-box">
+              <canvas id="graficoGenero"></canvas>
+            </div>
+            <ul class="list-unstyled small mt-3 mb-0 text-white-50">
+              {% for d in datos_genero %}
+              <li>{{ d.etiqueta }}: <strong class="text-white">{{ d.porcentaje }}%</strong> ({{ d.cantidad }})</li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4">
+        <div class="card bg-dark text-white h-100">
+          <div class="card-body">
+            <h2 class="h5 mb-3">Motivo de visita (%)</h2>
+            <div class="chart-box">
+              <canvas id="graficoMotivo"></canvas>
+            </div>
+            <ul class="list-unstyled small mt-3 mb-0 text-white-50">
+              {% for d in datos_motivo %}
+              <li>{{ d.etiqueta }}: <strong class="text-white">{{ d.porcentaje }}%</strong> ({{ d.cantidad }})</li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4">
+        <div class="card bg-dark text-white h-100">
+          <div class="card-body">
+            <h2 class="h5 mb-3">Rango etario (%)</h2>
+            <div class="chart-box">
+              <canvas id="graficoEdad"></canvas>
+            </div>
+            <ul class="list-unstyled small mt-3 mb-0 text-white-50">
+              {% for d in datos_edad %}
+              <li>{{ d.etiqueta }}: <strong class="text-white">{{ d.porcentaje }}%</strong> ({{ d.cantidad }})</li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="card bg-dark text-white h-100">
+          <div class="card-body">
+            <h2 class="h5 mb-3">Regiones de Chile ({{ total_chilenos }} visitantes)</h2>
+            {% if total_chilenos %}
+            <div class="chart-box chart-box-regiones">
+              <canvas id="graficoRegion"></canvas>
+            </div>
+            {% else %}
+            <p class="text-white-50 mb-0">Aún no hay registros de visitantes de Chile.</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const colores = [
+        '#4e79a7', '#f28e2b', '#e15759', '#76b7b2',
+        '#59a14f', '#edc948', '#b07aa1', '#ff9da7', '#9c755f'
+      ];
+
+      function crearTorta(idCanvas, etiquetas, valores) {
+        const ctx = document.getElementById(idCanvas);
+        new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            labels: etiquetas,
+            datasets: [{
+              data: valores,
+              backgroundColor: colores.slice(0, etiquetas.length),
+              borderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: { color: '#eee', boxWidth: 12, font: { size: 11 } }
+              },
+              tooltip: {
+                callbacks: {
+                  label: function (ctx) {
+                    return ctx.label + ': ' + ctx.parsed + '%';
+                  }
+                }
+              }
+            }
+          }
+        });
+      }
+
+      function crearBarras(idCanvas, etiquetas, valores) {
+        const ctx = document.getElementById(idCanvas);
+        if (!ctx) return;
+        new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: etiquetas,
+            datasets: [{
+              label: 'Visitantes',
+              data: valores,
+              backgroundColor: '#76b7b2',
+              borderWidth: 0
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false }
+            },
+            scales: {
+              x: {
+                beginAtZero: true,
+                ticks: { color: '#eee', precision: 0 },
+                grid: { color: 'rgba(255,255,255,.1)' }
+              },
+              y: {
+                ticks: { color: '#eee' },
+                grid: { display: false }
+              }
+            }
+          }
+        });
+      }
+
+      crearTorta('graficoGenero', {{ json_genero_etiquetas|safe }}, {{ json_genero_valores|safe }});
+      crearTorta('graficoMotivo', {{ json_motivo_etiquetas|safe }}, {{ json_motivo_valores|safe }});
+      crearTorta('graficoEdad', {{ json_edad_etiquetas|safe }}, {{ json_edad_valores|safe }});
+      crearBarras('graficoRegion', {{ json_region_etiquetas|safe }}, {{ json_region_valores|safe }});
+    </script>
+    {% endif %}
+  </div>
+</body>
+</html>

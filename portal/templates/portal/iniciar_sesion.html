@@ -1,0 +1,80 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iniciar sesión · Casablanca</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0a2540 0%, #1a5276 40%, #2874a6 100%);
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+        .login-card {
+            max-width: 440px;
+            border: none;
+            border-radius: 1.25rem;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        .login-header {
+            background: linear-gradient(135deg, #0d6efd, #0a58ca);
+            color: white;
+            padding: 2rem 1.5rem 1.5rem;
+            text-align: center;
+        }
+        .form-control {
+            border-radius: 0.75rem;
+            padding: 0.75rem 1rem;
+        }
+        .btn-login {
+            border-radius: 0.75rem;
+            padding: 0.85rem;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="d-flex align-items-center justify-content-center py-4">
+    <div class="container">
+        <div class="d-flex justify-content-end mb-3">
+            <button type="button" class="btn btn-light btn-sm" id="language-toggle" aria-label="Cambiar idioma a inglés">English</button>
+        </div>
+        <div class="card login-card mx-auto">
+            <div class="login-header">
+                <img src="{% static 'img/Escudo_Casablanca.png' %}" alt="Escudo Casablanca" class="mb-3" style="width: 85px; height: auto;">
+                <h1 class="h3 mb-1 fw-bold">Iniciar sesión</h1>
+                <p class="mb-0 opacity-75">Accede con el correo de tu registro</p>
+            </div>
+            <div class="card-body p-4">
+                {% if registro_completado %}
+                    <div class="alert alert-success">
+                        Registro exitoso. Ingresa el correo que registraste para continuar.
+                    </div>
+                {% endif %}
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="{{ form.email.id_for_label }}">
+                            {{ form.email.label }}
+                        </label>
+                        {{ form.email }}
+                        {% if form.email.errors %}
+                            <div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    <button type="submit" class="btn btn-success btn-login w-100">
+                        <i class="bi bi-wifi me-2"></i>Continuar
+                    </button>
+                </form>
+                <div class="text-center mt-3">
+                    <a href="{% url 'vista_portal' %}">¿Aún no tienes registro? Regístrate</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="{% static 'js/language.js' %}"></script>
+</body>
+</html>

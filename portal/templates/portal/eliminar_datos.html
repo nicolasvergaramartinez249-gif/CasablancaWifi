@@ -1,0 +1,81 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Eliminar mis datos — Casablanca WiFi</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%);
+      color: #fff;
+    }
+    .card {
+      border: none;
+      border-radius: 1rem;
+      box-shadow: 0 1rem 2rem rgba(0,0,0,.3);
+    }
+    .blank-sector {
+      min-height: 180px;
+      width: 100%;
+      background: #fff;
+      border-radius: 0.75rem;
+      padding: 1.25rem;
+      color: #212529;
+    }
+  </style>
+</head>
+<body class="d-flex align-items-center py-5">
+  <div class="container">
+    <div class="d-flex justify-content-end mb-3">
+      <button type="button" class="btn btn-light btn-sm" id="language-toggle" aria-label="Cambiar idioma a inglés">English</button>
+    </div>
+    <div class="row justify-content-center">
+      <div class="col-md-6 col-lg-5">
+        <div class="card bg-dark text-white">
+          <div class="card-body p-4 p-md-5">
+            <div class="blank-sector">
+              <h1 class="h4 mb-2">¿Deseas eliminar tus datos?</h1>
+              <p class="text-secondary small mb-4">
+                Si te registraste en el portal WiFi y quieres que borremos tu información,
+                escribe el mismo correo que usaste al registrarte.
+              </p>
+
+              {% if mensaje %}
+              <div class="alert {% if tipo == 'ok' %}alert-success{% else %}alert-warning{% endif %} small">
+                {{ mensaje }}
+              </div>
+              {% endif %}
+
+              <form method="post" action="{% url 'eliminar_datos_turista' %}">
+                {% csrf_token %}
+                <div class="mb-3">
+                  <label class="form-label fw-semibold" for="correo">Ingresa tu correo</label>
+                  <input
+                    type="email"
+                    class="form-control"
+                    id="correo"
+                    name="correo"
+                    placeholder="tu@email.com"
+                    required
+                    autocomplete="email"
+                  >
+                </div>
+                <button type="submit" class="btn btn-outline-danger w-100 mb-2">
+                  Eliminar mis datos
+                </button>
+                <a href="{% url 'vista_portal' %}" class="btn btn-outline-light w-100 btn-sm">
+                  Volver al portal
+                </a>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="{% static 'js/language.js' %}"></script>
+</body>
+</html>

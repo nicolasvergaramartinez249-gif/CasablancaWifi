@@ -1,0 +1,242 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>¡Bienvenido a Casablanca!</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #0d6efd;
+            --wifi-green: #198754;
+        }
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0a2540 0%, #1a5276 40%, #2874a6 100%);
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+        .portal-card {
+            max-width: 480px;
+            border: none;
+            border-radius: 1.25rem;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        .portal-header {
+            background: linear-gradient(135deg, #0d6efd, #0a58ca);
+            color: white;
+            padding: 2rem 1.5rem 1.5rem;
+            text-align: center;
+        }
+        .form-control, .form-select {
+            border-radius: 0.75rem;
+            padding: 0.75rem 1rem;
+            border: 1px solid #dee2e6;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 0.2rem rgba(13,110,253,0.25);
+        }
+        .btn-connect {
+            background: linear-gradient(135deg, #198754, #146c43);
+            border: none;
+            border-radius: 0.75rem;
+            padding: 0.9rem;
+            font-weight: 600;
+            font-size: 1.1rem;
+            letter-spacing: 0.5px;
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .btn-connect:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(25,135,84,0.4);
+            background: linear-gradient(135deg, #146c43, #0f5132);
+        }
+        .terms-link {
+            color: #0d6efd;
+            text-decoration: none;
+            font-size: 0.9rem;
+        }
+        .terms-link:hover { text-decoration: underline; }
+        .powered {
+            font-size: 0.75rem;
+            color: rgba(255,255,255,0.6);
+            text-align: center;
+            margin-top: 1.5rem;
+        }
+        .sector-blanco {
+            background: #fff;
+            border-radius: 0.75rem;
+            margin-top: 1rem;
+            padding: 1rem;
+            color: #212529;
+        }
+        .delete-section {
+            max-width: 480px;
+            margin: 0 auto;
+        }
+    </style>
+</head>
+<body class="d-flex align-items-center justify-content-center py-4">
+    <div class="container">
+        <div class="d-flex justify-content-end mb-3">
+            <button type="button" class="btn btn-light btn-sm" id="language-toggle" aria-label="Cambiar idioma a inglés">English</button>
+        </div>
+        <div class="card portal-card mx-auto">
+            <div class="portal-header">
+                <img src="{% static 'img/Escudo_Casablanca.png' %}" alt="Escudo Casablanca" class="mb-3" style="width: 85px; height: auto;">
+                <h1 class="h3 mb-1 fw-bold">¡Bienvenido a Casablanca!</h1>
+                <p class="mb-0 opacity-75">Portal de turistas</p>
+            </div>
+            <div class="card-body p-4">
+                <p class="text-muted text-center mb-4">
+                    Completa el formulario para acceder a internet gratuito.
+                </p>
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {% if form.errors %}
+                        <div class="alert alert-danger py-2">
+                            <strong>Revisa el formulario:</strong>
+                            <ul class="mb-0 mt-1 small">
+                                {% for field in form %}
+                                    {% for error in field.errors %}
+                                        <li>{{ field.label }}: {{ error }}</li>
+                                    {% endfor %}
+                                {% endfor %}
+                                {% for error in form.non_field_errors %}
+                                    <li>{{ error }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% endif %}
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+                        {{ form.email }}
+                        {% if form.email.errors %}<div class="text-danger small">{{ form.email.errors.0 }}</div>{% endif %}
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label fw-semibold" for="{{ form.genero.id_for_label }}">{{ form.genero.label }}</label>
+                            {{ form.genero }}
+                            {% if form.genero.errors %}<div class="text-danger small">{{ form.genero.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label fw-semibold" for="{{ form.edad.id_for_label }}">{{ form.edad.label }}</label>
+                            {{ form.edad }}
+                            {% if form.edad.errors %}<div class="text-danger small">{{ form.edad.errors.0 }}</div>{% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="{{ form.pais.id_for_label }}">{{ form.pais.label }}</label>
+                        {{ form.pais }}
+                        {% if form.pais.errors %}<div class="text-danger small">{{ form.pais.errors.0 }}</div>{% endif %}
+                    </div>
+
+                    <div class="mb-3" id="wrap-pais-otro" style="display: none;">
+                        <label class="form-label fw-semibold" for="id_pais_otro">¿Cuál es tu país?</label>
+                        {{ form.pais_otro }}
+                        {% if form.pais_otro.errors %}<div class="text-danger small">{{ form.pais_otro.errors.0 }}</div>{% endif %}
+                    </div>
+
+                    <div class="mb-3" id="wrap-region" style="display: none;">
+                        <label class="form-label fw-semibold" for="id_region">Región de Chile</label>
+                        {{ form.region }}
+                        {% if form.region.errors %}<div class="text-danger small">{{ form.region.errors.0 }}</div>{% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="id_motivo_visita">Motivo de visita</label>
+                        {{ form.motivo_visita }}
+                        {% if form.motivo_visita.errors %}<div class="text-danger small">{{ form.motivo_visita.errors.0 }}</div>{% endif %}
+                    </div>
+
+                    <div class="form-check mb-4">
+                        {{ form.acepta_terminos }}
+                        <label class="form-check-label" for="{{ form.acepta_terminos.id_for_label }}">
+                            {{ form.acepta_terminos.label }}
+                            <a href="{% url 'vista_terminos' %}" target="_blank" class="terms-link">(leer)</a>
+                        </label>
+                        {% if form.acepta_terminos.errors %}<div class="text-danger small">{{ form.acepta_terminos.errors.0 }}</div>{% endif %}
+                    </div>
+
+                    <button type="submit" class="btn btn-success btn-connect w-100">
+                        <i class="bi bi-wifi me-2"></i> Conectar a WiFi
+                    </button>
+                </form>
+                <div class="text-center mt-3">
+                    <a href="{% url 'vista_inicio_sesion' %}" class="btn btn-outline-primary w-100">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>Iniciar sesión
+                    </a>
+                    <p class="text-muted small mt-2 mb-0">Si ya te registraste, ingresa con tu correo.</p>
+                </div>
+            </div>
+        </div>
+        <div class="delete-section">
+                    <hr class="border-secondary my-4 opacity-50">
+                    <div class="text-start sector-blanco">
+                        <p class="fw-semibold mb-1 mb-md-1">¿Deseas eliminar tus datos?</p>
+                        <p class="small text-secondary mb-3">
+                            Escribe el correo con el que te registraste para borrar tu información del sistema.
+                        </p>
+
+                        {% if mensaje_borrar %}
+                        <div class="alert {% if tipo_borrar == 'ok' %}alert-success{% else %}alert-warning{% endif %} small py-2">
+                            {{ mensaje_borrar }}
+                        </div>
+                        {% endif %}
+
+                        <form method="post" action="{% url 'vista_portal' %}" class="mb-0">
+                            {% csrf_token %}
+                            <input type="hidden" name="accion" value="eliminar_datos">
+                            <div class="mb-2">
+                                <label class="form-label small" for="correo_borrar">Ingresa tu correo</label>
+                                <input type="email" class="form-control form-control-sm" id="correo_borrar"
+                                       name="correo" placeholder="tu@email.com" required autocomplete="email">
+                            </div>
+                            <button type="submit" class="btn btn-outline-danger btn-sm w-100">
+                                Eliminar mis datos
+                            </button>
+                        </form>
+                    </div>
+        </div>
+
+        <p class="powered">Portal de acceso · Datos protegidos según política de privacidad</p>
+    </div>
+
+<script>
+(function () {
+  var select = document.getElementById('id_pais');
+  var wrap = document.getElementById('wrap-pais-otro');
+  var input = document.getElementById('id_pais_otro');
+  var regionWrap = document.getElementById('wrap-region');
+  var regionSelect = document.getElementById('id_region');
+  if (!select || !wrap || !regionWrap) return;
+
+  function toggle() {
+    var esOtro = select.value === 'OT';
+    var esChile = select.value === 'CL';
+    wrap.style.display = esOtro ? 'block' : 'none';
+    regionWrap.style.display = esChile ? 'block' : 'none';
+    if (input) {
+      input.required = esOtro;
+      if (!esOtro) input.value = '';
+    }
+    if (regionSelect) {
+      regionSelect.required = esChile;
+      if (!esChile) regionSelect.value = '';
+    }
+  }
+
+  select.addEventListener('change', toggle);
+  toggle();
+})();
+</script>
+<script src="{% static 'js/language.js' %}"></script>
+</body>
+
+</html>
