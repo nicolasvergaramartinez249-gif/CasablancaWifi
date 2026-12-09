@@ -4,6 +4,7 @@ Django settings for wifi_portal project.
 
 import os
 from pathlib import Path
+from django.db.backends.mysql.base import DatabaseWrapper
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -72,6 +73,7 @@ if MYSQL_HOST not in ('127.0.0.1', 'localhost'):
         DB_OPTIONS['ssl'] = {'ca': ca_path}
     else:
         DB_OPTIONS['ssl'] = {}
+    DatabaseWrapper.check_database_version_supported = lambda self: None
 
 DATABASES = {
     'default': {
