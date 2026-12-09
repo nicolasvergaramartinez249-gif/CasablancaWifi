@@ -1,8 +1,10 @@
 import json
+from datetime import datetime
 
 from django.test import TestCase
 from django.urls import reverse
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 
 from .models import SolicitudEliminacion, Turista
 
@@ -275,3 +277,53 @@ class SolicitudEliminacionTests(TestCase):
         self.assertEqual(santiago['cantidad'], 1)
         sin_region = next(dato for dato in datos_region if dato['etiqueta'] == 'Sin región registrada')
         self.assertEqual(sin_region['cantidad'], 1)
+
+    def test_grafico_muestra_los_doce_meses_y_sus_cantidades(self):
+        turistas = [
+            self.crear_turista('enero1@ejemplo.com'),
+            self.crear_turista('enero2@ejemplo.com'),
+            self.crear_turista('marzo@ejemplo.com'),
+        ]
+        fechas = [
+            datetime(2026, 1, 10),
+            datetime(2025, 1, 20),
+            datetime(2026, 3, 5),
+        ]
+        for turista, fecha in zip(turistas, fechas):
+            Turista.objects.filter(pk=turista.pk).update(
+                fecha_registro=timezone.make_aware(fecha)
+            )
+
+        usuario = get_user_model().objects.create_superuser(
+            username='admin',
+            email='admin@ejemplo.com',
+            password='clave-segura',
+        )
+        self.client.force_login(usuario)
+
+        response = self.client.get(reverse('ver_graficos_turistas'))
+
+        self.assertEqual(response.status_code, 200)
+        datos_mes = response.context['datos_mes']
+        self.assertEqual(len(datos_mes), 12)
+        self.assertEqual(datos_mes[0], {'etiqueta': 'Enero', 'cantidad': 2})
+        self.assertEqual(datos_mes[1], {'etiqueta': 'Febrero', 'cantidad': 0})
+        self.assertEqual(datos_mes[2], {'etiqueta': 'Marzo', 'cantidad': 1})
+        self.assertEqual(datos_mes[-1], {'etiqueta': 'Diciembre', 'cantidad': 0})
+
+    def test_grafico_muestra_todos_los_meses_sin_registros(self):
+        usuario = get_user_model().objects.create_superuser(
+            username='admin',
+            email='admin@ejemplo.com',
+            password='clave-segura',
+        )
+        self.client.force_login(usuario)
+
+        response = self.client.get(reverse('ver_graficos_turistas'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'id="graficoMes"')
+        self.assertEqual(len(response.context['datos_mes']), 12)
+        self.assertTrue(
+            all(dato['cantidad'] == 0 for dato in response.context['datos_mes'])
+        )

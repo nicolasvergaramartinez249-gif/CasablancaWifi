@@ -5,6 +5,7 @@ from django.views.decorators.http import require_http_methods
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import user_passes_test
 from django.conf import settings
+from django.utils import timezone
 import json
 from collections import Counter
 
@@ -381,6 +382,23 @@ def ver_graficos_turistas(request):
     ]
     datos_edad = porcentajes(cont_edad, orden_edad)
 
+    nombres_meses = [
+        'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+        'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+    ]
+    cont_meses = Counter(
+        timezone.localtime(turista.fecha_registro).month
+        for turista in turistas
+        if turista.fecha_registro
+    )
+    datos_mes = [
+        {
+            'etiqueta': nombre,
+            'cantidad': cont_meses.get(numero, 0),
+        }
+        for numero, nombre in enumerate(nombres_meses, start=1)
+    ]
+
     return render(request, 'portal/api_graficos.html', {
         'usuario': request.user.username,
         'total': total,
@@ -388,6 +406,7 @@ def ver_graficos_turistas(request):
         'datos_motivo': datos_motivo,
         'datos_edad': datos_edad,
         'datos_region': datos_region,
+        'datos_mes': datos_mes,
         'total_chilenos': len(turistas_chilenos),
         # JSON para Chart.js
         'json_genero_etiquetas': json.dumps([d['etiqueta'] for d in datos_genero]),
@@ -398,6 +417,8 @@ def ver_graficos_turistas(request):
         'json_edad_valores': json.dumps([d['porcentaje'] for d in datos_edad]),
         'json_region_etiquetas': json.dumps([d['etiqueta'] for d in datos_region]),
         'json_region_valores': json.dumps([d['cantidad'] for d in datos_region]),
+        'json_mes_etiquetas': json.dumps([d['etiqueta'] for d in datos_mes]),
+        'json_mes_valores': json.dumps([d['cantidad'] for d in datos_mes]),
     })
 
 

@@ -39,6 +39,22 @@
       <a href="{% url 'panel_administrador' %}" class="btn btn-outline-light btn-sm">← Volver al panel</a>
     </div>
 
+    <div class="row g-4 mb-4">
+      <div class="col-12">
+        <div class="card bg-dark text-white">
+          <div class="card-body">
+            <h2 class="h5 mb-1">Personas registradas por mes</h2>
+            <p class="small text-white-50 mb-3">
+              Cantidad de personas registradas en cada mes, acumulada entre todos los años.
+            </p>
+            <div class="chart-box chart-box-regiones">
+              <canvas id="graficoMes"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     {% if total == 0 %}
     <div class="alert alert-warning">No hay registros todavía para graficar.</div>
     {% else %}
@@ -106,6 +122,7 @@
           </div>
         </div>
       </div>
+
     </div>
 
     <script>
@@ -188,6 +205,40 @@
       crearBarras('graficoRegion', {{ json_region_etiquetas|safe }}, {{ json_region_valores|safe }});
     </script>
     {% endif %}
+
+    <script>
+      new Chart(document.getElementById('graficoMes'), {
+        type: 'bar',
+        data: {
+          labels: {{ json_mes_etiquetas|safe }},
+          datasets: [{
+            label: 'Personas registradas',
+            data: {{ json_mes_valores|safe }},
+            backgroundColor: '#76b7b2',
+            borderWidth: 0
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              ticks: { color: '#eee', precision: 0 },
+              grid: { color: 'rgba(255,255,255,.1)' }
+            },
+            y: {
+              ticks: { color: '#eee' },
+              grid: { display: false }
+            }
+          }
+        }
+      });
+    </script>
   </div>
 </body>
 </html>
