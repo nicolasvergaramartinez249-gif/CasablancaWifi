@@ -67,9 +67,11 @@ DB_OPTIONS = {
 }
 
 if MYSQL_HOST not in ('127.0.0.1', 'localhost'):
-    DB_OPTIONS['ssl'] = {
-        'ca': os.environ.get('MYSQL_SSL_CA', '/etc/ssl/certs/ca-certificates.crt')
-    }
+    ca_path = os.environ.get('MYSQL_SSL_CA', '').strip()
+    if ca_path and Path(ca_path).is_file():
+        DB_OPTIONS['ssl'] = {'ca': ca_path}
+    else:
+        DB_OPTIONS['ssl'] = {}
 
 DATABASES = {
     'default': {
