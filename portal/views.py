@@ -331,6 +331,28 @@ def ver_graficos_turistas(request):
         list(Turista.OPCIONES_GENERO),
     )
 
+    # País de origen; conserva el nombre ingresado para la opción "Otro".
+    nombres_paises = dict(Turista.OPCIONES_PAIS)
+    cont_pais = Counter(
+        (
+            turista.pais_otro.strip()
+            if turista.pais == 'OT' and turista.pais_otro.strip()
+            else nombres_paises.get(turista.pais, 'Sin país')
+        )
+        for turista in turistas
+    )
+    datos_pais = [
+        {
+            'etiqueta': etiqueta,
+            'cantidad': cantidad,
+            'porcentaje': round((cantidad / total) * 100, 1) if total else 0,
+        }
+        for etiqueta, cantidad in sorted(
+            cont_pais.items(),
+            key=lambda item: (-item[1], item[0].casefold()),
+        )
+    ]
+
     # Motivo de visita
     cont_motivo = Counter(t.motivo_visita for t in turistas)
     datos_motivo = porcentajes(
@@ -403,6 +425,7 @@ def ver_graficos_turistas(request):
         'usuario': request.user.username,
         'total': total,
         'datos_genero': datos_genero,
+        'datos_pais': datos_pais,
         'datos_motivo': datos_motivo,
         'datos_edad': datos_edad,
         'datos_region': datos_region,

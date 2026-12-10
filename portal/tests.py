@@ -278,6 +278,51 @@ class SolicitudEliminacionTests(TestCase):
         sin_region = next(dato for dato in datos_region if dato['etiqueta'] == 'Sin región registrada')
         self.assertEqual(sin_region['cantidad'], 1)
 
+    def test_grafico_muestra_porcentaje_por_pais_y_nombre_de_otro(self):
+        self.crear_turista('chile@ejemplo.com')
+        Turista.objects.create(
+            email='argentina@ejemplo.com',
+            genero='N',
+            edad=30,
+            pais='AR',
+            motivo_visita='historia',
+            acepta_terminos=True,
+        )
+        Turista.objects.create(
+            email='islandia@ejemplo.com',
+            genero='N',
+            edad=30,
+            pais='OT',
+            pais_otro='Islandia</script><script>alert(1)</script>',
+            motivo_visita='historia',
+            acepta_terminos=True,
+        )
+        usuario = get_user_model().objects.create_superuser(
+            username='admin',
+            email='admin@ejemplo.com',
+            password='clave-segura',
+        )
+        self.client.force_login(usuario)
+
+        response = self.client.get(reverse('ver_graficos_turistas'))
+
+        self.assertEqual(response.status_code, 200)
+        datos_pais = {
+            dato['etiqueta']: dato
+            for dato in response.context['datos_pais']
+        }
+        self.assertEqual(datos_pais['Chile']['cantidad'], 1)
+        self.assertEqual(datos_pais['Chile']['porcentaje'], 33.3)
+        self.assertEqual(datos_pais['Argentina']['porcentaje'], 33.3)
+        nombre_otro = 'Islandia</script><script>alert(1)</script>'
+        self.assertEqual(datos_pais[nombre_otro]['porcentaje'], 33.3)
+        self.assertContains(response, 'id="graficoPais"')
+        self.assertContains(
+            response,
+            r'\u003C/script\u003E\u003Cscript\u003Ealert(1)\u003C/script\u003E',
+        )
+        self.assertNotContains(response, nombre_otro)
+
     def test_grafico_muestra_los_doce_meses_y_sus_cantidades(self):
         turistas = [
             self.crear_turista('enero1@ejemplo.com'),

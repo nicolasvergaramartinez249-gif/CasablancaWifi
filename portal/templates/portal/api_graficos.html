@@ -111,6 +111,23 @@
       <div class="col-lg-6">
         <div class="card bg-dark text-white h-100">
           <div class="card-body">
+            <h2 class="h5 mb-3">País de origen (%)</h2>
+            <div class="chart-box">
+              <canvas id="graficoPais"></canvas>
+            </div>
+            <ul class="list-unstyled small mt-3 mb-0 text-white-50">
+              {% for d in datos_pais %}
+              <li>{{ d.etiqueta }}: <strong class="text-white">{{ d.porcentaje }}%</strong> ({{ d.cantidad }})</li>
+              {% endfor %}
+            </ul>
+            {{ datos_pais|json_script:"datos-pais" }}
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="card bg-dark text-white h-100">
+          <div class="card-body">
             <h2 class="h5 mb-3">Regiones de Chile ({{ total_chilenos }} visitantes)</h2>
             {% if total_chilenos %}
             <div class="chart-box chart-box-regiones">
@@ -200,6 +217,12 @@
       }
 
       crearTorta('graficoGenero', {{ json_genero_etiquetas|safe }}, {{ json_genero_valores|safe }});
+      const datosPais = JSON.parse(document.getElementById('datos-pais').textContent);
+      crearTorta(
+        'graficoPais',
+        datosPais.map(dato => dato.etiqueta),
+        datosPais.map(dato => dato.porcentaje)
+      );
       crearTorta('graficoMotivo', {{ json_motivo_etiquetas|safe }}, {{ json_motivo_valores|safe }});
       crearTorta('graficoEdad', {{ json_edad_etiquetas|safe }}, {{ json_edad_valores|safe }});
       crearBarras('graficoRegion', {{ json_region_etiquetas|safe }}, {{ json_region_valores|safe }});
